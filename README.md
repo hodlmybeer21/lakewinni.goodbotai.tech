@@ -1,25 +1,39 @@
 # Winni Nav
 
-A lightweight, no-backend web app for navigating Lake Winnipesaukee from your phone's GPS — like a Garmin HUD, but in Chrome.
+A personal planning map and GPS log for Lake Winnipesaukee, NH. **Not a chart, routing system or emergency service.** Lines do not guarantee safe passage. Use current charts and observe posted markers. The separate 3D mode is experimental, not guidance.
+
+## Lake kit
+
+- Map: while online download `data/shore.json` (USGS NHD waterbody 107204653, September 2009, rounded to six decimals). Offline overview only. Test a reload in airplane mode before departure. Not current shoreline, depth or clearance.
+- Weather: NWS KLCI observations, GYX 38,50 hourly forecast and Belknap/Carroll county alerts. Foreground with internet only; not storm tracking or guaranteed warnings.
+- Anchor: set a radius at a reliable GPS fix. Audio and vibration depend on device support. Keep the page visible, screen awake and a human lookout. Leaving the page ends monitoring.
+- Marks: NH Saf-C 404 and USGS GNIS named bars. GNIS points indicate names only. No verified live buoy positions or complete hazard survey.
+- Boat: local dimensions in feet. Not used to calculate safe passage.
+
+## Run and contribute
+
+Serve this folder with `python3 -m http.server 3917 --bind 127.0.0.1` and open http://127.0.0.1:3917/. Use HTTPS on devices. No account, API key or build step. To test, install playwright-core separately and run `PLAYWRIGHT_CORE=/absolute/path/to/node_modules/playwright-core node tests/helm.cjs` with Chrome installed. Use disposable browser profiles. For data corrections, include a public source and date, not private tracks or personal location history.
+
+**Launch** saves a map-center pin in this browser. Gas, diesel, pump-outs and ramps are sorted from the selected map center, never by navigable distance. Tiles need a connection and requests reveal the viewed area. Local notes are not a shared live feed. Back up important tracks before clearing site data.
 
 Live: **https://lakewinni.goodbotai.tech**
 
 ## What it does
 
-- **Live GPS dot** for your boat (phone GPS, ~3 m accuracy) with a **pickable vessel icon** — 9 options (🚤 speedboat, ⛵ sailboat, 🛥 yacht, 🚣 kayak, 🛶 canoe, 🏄 paddleboard, 🤿 diver, 🎣 fishing, 🧜‍♀️ mermaid). Defaults to speedboat. Saved locally per device. First-time visitors are prompted when they tap Start GPS; everyone can change it any time from the 🚤 button in the action bar.
-- **🛰 3D Driving Mode** — chase-cam 3D view of the lake with live GPS, port/starboard guidance labels on every buoy within 500 m, three camera modes (chase / cockpit / orbit). Procedural Three.js — no asset pipeline. Tap the 🛰 in the action bar, or open **https://lakewinni.goodbotai.tech/3d.html** directly. Buoys come from the same `localStorage.winniBuoys` the 2D map writes to, so they appear automatically.
-- **Speed** in knots + **heading** in degrees + **compass rose**
+- **Live GPS dot** for your boat (phone GPS, accuracy varies) with a **pickable vessel icon** — 9 options (🚤 speedboat, ⛵ sailboat, 🛥 yacht, 🚣 kayak, 🛶 canoe, 🏄 paddleboard, 🤿 diver, 🎣 fishing, 🧜‍♀️ mermaid). Defaults to speedboat. Saved locally per device. First-time visitors are prompted when they tap Start GPS; everyone can change it any time from the 🚤 button in the action bar.
+- **🛰 3D Driving Mode** — chase-cam 3D view of the lake with live GPS, unverified reports without passing guidance, three camera modes (chase / cockpit / orbit). Procedural Three.js — no asset pipeline. Tap the 🛰 in the action bar, or open **https://lakewinni.goodbotai.tech/3d.html** directly. Buoys come from the same `localStorage.winniBuoys` the 2D map writes to, so they appear automatically.
+- **Speed** in knots + **GPS course** in degrees + **compass rose**
 - **Public boat launches** — all 18+ NH launches with fees, parking notes, and restrictions
 - **Major islands** (rough polygons, for orientation only)
 - **Crowdsourced buoys** — tap a button, tap the map, log any buoy you see while boating. Saves to your phone's localStorage. Export as JSON anytime.
 - **Crowdsourced hazards** — rocks, shoals, shallow areas, strong currents. Same workflow as buoys. Red triangle markers.
 - **NH GRANIT bathymetry** — bathymetric contours (every 20 ft) and depth-band polygons from NH GRANIT/NHDES. **Off by default** with a permanent disclaimer banner while on. Cached locally so it only downloads once per device.
-- **Trip logging** — every GPS run auto-records a dotted-line trail on the map. When you stop, you get a popup with distance, duration, max speed, and the chance to name it. Past trips stay on the map and can be exported as GPX (Google Earth, Garmin BaseCamp, etc.).
+- **Trip logging** — tap Record separately after starting GPS; keep the page visible. When you stop, you get a popup with distance, duration, max speed, and the chance to name it. Past trips stay on the map and can be exported as GPX (Google Earth, Garmin BaseCamp, etc.).
 - **Marinas & fuel docks** — ~40 marinas on the lake with services (gas, diesel, pump-out, moorings, etc.), season, and a "Route to here" button that drops a pin into Google Maps for turn-by-turn directions from your launch. Each popup carries a reference citation.
-- **Bridges & clearance** — low-clearance crossings (Wolfeboro Bay fixed truss, Lakeport drawbridge, etc.) with a **live clearance calculator** using the standard full-lake reference formula (`chart_clearance + 4.3 - lake_level`). Lake level is fetched from USGS 01080000 on boot, cached locally, with a manual override input always available in the popup.
+- **Bridge references** — no current clearance is inferred from the lake gauge. Check directly before transit.
 - **POIs (restaurants / hotels / groceries / historic sites by boat)** — 38 directory-seeded entries across the lake's main dock towns (restaurants, hotels, groceries) plus 10 curated Historic Landmarks & Sites. Each category has its own sub-toggle in the Layers panel. Tap 📍 → 🍽 POI to add one anywhere on the lake.
 - **🧭 Shipped recommended routes** — captain-drawn channels baked into the app, fetched from `data/winni-routes.json` and cached locally. Rendered as **solid orange** lines (vs your finger-drawn routes which are **blue dashed**) so the two are visually distinct at a glance. Tap for label, distance, GPX export, or "Route to start" in Google Maps. Twelve routes shipped (~79 nm total) in two families: **cross-lake channels** (sections 01–05, ~61 nm, form a 44.9 nm counter-clockwise loop with route 01 as a western shortcut) and **island circuits** (sections 06–12, ~18 nm — tight circumnavigations of Cow, Ragged, and Little Bear islands, approaches to Sandy Island, and two long along-shore channels running the east and south sides of Long Island). Closed loops (route 07, Cow Island inner loop) are auto-detected from the geometry. No endpoint markers — the lines themselves are the visual; tap any line for the popup.
-- **🆘 Where-am-I rescue helper** — share lat/lng + nearest launch/marina with 911 / NH Marine Patrol in one tap.
+- **🆘 Where am I?** — read current coordinates to a dispatcher yourself; nothing is sent.
 
 ## What it does NOT do (yet)
 
@@ -96,7 +110,7 @@ Data is fetched once from NH GRANIT/NHDES feature services and cached in localSt
 
 ## How it works (technical)
 
-- **Leaflet 1.9.4** for the map (CDN)
+- **Leaflet 1.9.4** for the 2D map (local copy)
 - **OpenStreetMap** tiles (free, no API key)
 - **`navigator.geolocation.watchPosition`** with `enableHighAccuracy: true` for GPS
 - **`DeviceOrientationEvent`** for compass heading on iOS (`webkitCompassHeading`) and Android (`alpha`)
@@ -128,7 +142,7 @@ Data is fetched once from NH GRANIT/NHDES feature services and cached in localSt
 
 ## License
 
-MIT — do whatever you want with it. Credit appreciated but not required.
+[MIT](LICENSE) for the original app code. Retain the notice. Leaflet has its own license; external charts, data and map tiles are not relicensed here. See [OSM attribution](https://www.openstreetmap.org/copyright) and [tile policy](https://operations.osmfoundation.org/policies/tiles/).
 
 ## Author
 

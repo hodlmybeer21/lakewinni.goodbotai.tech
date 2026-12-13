@@ -9,6 +9,7 @@ data/*
 !data/.gitkeep
 !data/winni-buoys.json
 !data/winni-routes.json
+!data/shore.json
 *.log
 
 # Vercel

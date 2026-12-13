@@ -347,8 +347,8 @@
   <div id="alertBox"></div>
 
   <div id="legend">
-    <div><span class="swatch" style="background:#ef4444;"></span>Red nun</div>
-    <div><span class="swatch" style="background:#22c55e;"></span>Green can</div>
+    <div><span class="swatch" style="background:#ef4444;"></span>Red report</div>
+    <div><span class="swatch" style="background:#22c55e;"></span>Green report</div>
     <div><span class="swatch" style="background:#f1f5f9;"></span>White</div>
     <div><span class="swatch" style="background:#fbbf24;"></span>Yellow</div>
   </div>
@@ -365,7 +365,7 @@
 
   <div id="startOverlay">
     <h1>🛰 Winni Nav 3D</h1>
-    <p>Live GPS driving view of Lake Winnipesaukee. As buoys come within 500&nbsp;m, you'll see which side of your boat they're on — port or starboard — so you know which way to pass.</p>
+    <p>Experimental view of Lake Winnipesaukee. Reports are unverified. Do not use this view to decide how to pass a marker.</p>
     <button class="startBtn" id="startBtn">Start GPS</button>
     <p class="note">Your position never leaves the device. Buoys are read from your existing Winni Nav data on this phone.</p>
   </div>
@@ -462,13 +462,13 @@
 
     // Buoy types — keep aligned with main app's BUOY_TYPES.
     const BUOY_TYPES = {
-      red:    { label: 'Red nun',         color: 0xcc2222, shape: 'cone',   desc: 'Keep to port (when traveling outbound)' },
-      green:  { label: 'Green can',       color: 0x22aa44, shape: 'cyl',    desc: 'Keep to starboard (when traveling outbound)' },
-      white:  { label: 'White/spar',      color: 0xeeeeee, shape: 'sphere', desc: 'Information / hazard marker' },
-      yellow: { label: 'Yellow hazard',   color: 0xf5b800, shape: 'sphere', desc: 'Caution — rock / shoal / obstruction' },
-      black:  { label: 'Black (special)', color: 0x222222, shape: 'cyl',    desc: 'Special mark (dredged channel, regulatory, etc.)' },
-      nowake: { label: 'No-wake zone',    color: 0xff7733, shape: 'cyl',    desc: 'Slow / no-wake zone' },
-      light:  { label: 'Lighted buoy',    color: 0xffeeaa, shape: 'cyl',    desc: 'Lighted ATON (visible at night)' },
+      red:    { label: 'Red report',         color: 0xcc2222, shape: 'cone',   desc: 'Unverified. Confirm the physical marker and NH rules.' },
+      green:  { label: 'Green report',       color: 0x22aa44, shape: 'cyl',    desc: 'Unverified. Confirm the physical marker and NH rules.' },
+      white:  { label: 'White report',      color: 0xeeeeee, shape: 'sphere', desc: 'Unverified. Confirm the physical marker and NH rules.' },
+      yellow: { label: 'Yellow report',   color: 0xf5b800, shape: 'sphere', desc: 'Unverified. Confirm the physical marker and NH rules.' },
+      black:  { label: 'Black report', color: 0x222222, shape: 'cyl',    desc: 'Unverified. Confirm the physical marker and NH rules.' },
+      nowake: { label: 'Nowake report',    color: 0xff7733, shape: 'cyl',    desc: 'Unverified. Confirm the physical marker and NH rules.' },
+      light:  { label: 'Light report',    color: 0xffeeaa, shape: 'cyl',    desc: 'Unverified. Confirm the physical marker and NH rules.' },
     };
 
     const BUOY_RANGE_M = 500; // labels appear within this radius
@@ -1650,7 +1650,6 @@
     // =====================================================================
 
     function updateBuoyLabels() {
-      const heading = state.headingDeg != null ? state.headingDeg : 0;
       const w = window.innerWidth;
       const h = window.innerHeight;
       let closest = null;
@@ -1668,10 +1667,7 @@
         // Hide the world mesh if super-far (perf cull). Actually keep all visible;
         // 500+ buoys on screen is fine for the geometries we have.
 
-        // Compute relative bearing
-        const tgtBearing = bearingDeg(state.boatWorld.x, state.boatWorld.z, b.world.x, b.world.z);
-        const relBrg = relBearingDeg(tgtBearing, heading);
-        const side = sideLabel(relBrg);
+
 
         // Project world position to screen
         tmpVec.set(b.world.x, 1.8, b.world.z); // slight elevation so label sits above buoy
@@ -1689,17 +1685,16 @@
         b.labelEl.style.display = 'block';
         b.labelEl.style.left = `${sx}px`;
         b.labelEl.style.top  = `${sy}px`;
-        b.labelEl.className = `buoy-label ${side.side.toLowerCase()}`;
+        b.labelEl.className = 'buoy-label';
         const type = BUOY_TYPES[b.typeKey] || BUOY_TYPES.white;
         b.labelEl.innerHTML = `
           <span class="type">${type.label}</span>
-          <span class="side">${side.side} (${relBrg >= 0 ? 'right' : 'left'})</span>
-          <span class="dist">${d.toFixed(0)} m · ${Math.round(tgtBearing)}°</span>
+          <span class="side">Unverified report</span>
         `;
 
         if (d < closestDist) {
           closestDist = d;
-          closest = { b, side, d, relBrg, type };
+          closest = { d };
         }
       }
 
@@ -1707,9 +1702,7 @@
       const alert = document.getElementById('alertBox');
       if (closest && closest.d < 250) {
         alert.classList.add('show');
-        const dirText = closest.side.zone.replace('-', ' ');
-        alert.textContent =
-          `⚠ ${closest.type.label} — ${dirText}, ${closest.d.toFixed(0)} m, ${closest.side.side}`;
+        alert.textContent = 'Unverified report · check physical markers and charts';
       } else {
         alert.classList.remove('show');
       }
@@ -1756,8 +1749,7 @@
       alert(
         '🛰 Winni Nav 3D Driving Mode\n\n' +
         '• Start GPS — grant location permission; your boat appears on the lake.\n' +
-        '• Buoy labels — appear within 500 m. PORT (left) or STARBOARD (right)\n' +
-        '   is shown relative to your current heading.\n' +
+        '• Unverified reports only. No passing guidance.\n' +
         '• 🎥 Camera — cycles Chase → Cockpit → Orbit views.\n' +
         '• ⊙ Reset — re-centers orbit camera on your boat.\n' +
         '• 🗺 — back to the 2D map.\n\n' +
