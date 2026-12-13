@@ -1,7 +1,7 @@
 {
   "name": "Winni Nav – The living map of Lake Winnipesaukee",
   "short_name": "Winni Nav",
-  "description": "Live GPS, community hazards, local spots — free to start.",
+  "description": "Personal lake map, launch pin, GPS trip logs and fuel directory. Not a nautical chart.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",

@@ -1,0 +1,157 @@
+#kit #kitStatus {
+  background: #932809;
+  color: white;
+  margin-bottom: 8px;
+}
+body:not(.app-view) #lakeTools,
+body:not(.app-view) #lakeSignal {
+  display: none;
+}
+.usgsBar {
+  box-sizing: border-box;
+  text-align: center;
+  font: bold 18px/20px system-ui;
+  color: #321a00;
+  background: #ffd071;
+  border: 2px solid #713404;
+  border-radius: 50%;
+}
+#lakeTools,
+#lakeSignal,
+#kit button {
+  border: 0;
+  border-radius: 13px;
+  min-height: 44px;
+  background: #0b5157;
+  color: white;
+  font: 700 14px system-ui;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+#lakeTools,
+#lakeSignal {
+  position: absolute;
+  z-index: 1001;
+  right: 10px;
+  top: calc(121px + env(safe-area-inset-top));
+  box-shadow: 0 3px 9px #00192944;
+}
+#lakeSignal {
+  top: auto;
+  left: 10px;
+  right: auto;
+  bottom: calc(152px + env(safe-area-inset-bottom));
+  max-width: min(92vw, 420px);
+  background: #942612;
+  text-align: left;
+}
+body:has(#layers:not(.collapsed)) #lakeTools,
+body.search-open #lakeTools {
+  display: none;
+}
+#kit {
+  box-sizing: border-box;
+  background: #f6faf8;
+  margin: auto;
+  border: none;
+  border-radius: 22px;
+  padding: 18px;
+  width: min(96vw, 480px);
+  max-height: 91dvh;
+  color: #10384a;
+  font: 15px/1.45 system-ui;
+  overscroll-behavior: contain;
+}
+#kit::backdrop {
+  background: #04233499;
+}
+#kit header,
+#kit nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+#kit header strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+#kit nav {
+  flex-wrap: wrap;
+}
+#kit nav button {
+  padding: 7px;
+  flex: auto;
+  font-size: 13px;
+}
+#kit nav button:not([aria-pressed='true']),
+#kitDone,
+#kit button.secondary {
+  background: #d9eae7;
+  color: #134e52;
+}
+#kit h2 {
+  font-size: 19px;
+  margin: 15px 0 6px;
+}
+#kit p {
+  margin: 9px 0;
+}
+#kit label {
+  display: block;
+  font-weight: 600;
+  margin: 6px 0;
+}
+#kit input {
+  display: block;
+  border: 1px solid #9ab5b8;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 16px;
+  box-sizing: border-box;
+  width: 100%;
+}
+#kitPage button {
+  margin: 5px 6px 5px 0;
+}
+#kit a {
+  display: block;
+  color: #036365;
+  margin: 9px 0;
+}
+#kit .danger {
+  color: #96270d;
+  background: #ffebd9;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+#kit button:disabled {
+  opacity: 0.58;
+}
+#connection {
+  top: auto;
+  bottom: calc(200px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+#kitPage .grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#kitPage small {
+  display: block;
+  color: #415964;
+}
+#kitPage output {
+  display: block;
+  font-weight: bold;
+}
+#kitPage .card {
+  border: 1px solid #d3e4df;
+  border-radius: 14px;
+  padding: 12px;
+  background: white;
+  margin: 8px 0;
+}
