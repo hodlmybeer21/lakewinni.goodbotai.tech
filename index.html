@@ -1339,6 +1339,7 @@
       padding: 20px;
     }
     #modal.show { display: flex; }
+    #modal .card:has(#rescuePosition) { max-height: 100%; overflow-y: auto; }
     #modal .card {
       background: #fff;
       color: #222;
@@ -1737,6 +1738,7 @@
   </style>
   <link rel="stylesheet" href="/helm.css">
   <link rel="stylesheet" href="/lake.css">
+  <link rel="stylesheet" href="/deck.css">
   <link rel="canonical" href="https://lakewinni.goodbotai.tech/">
 </head>
 <body>
@@ -1806,13 +1808,16 @@
           <path d="M165,310 Q265,334 347,302 T480,302" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.7" />
         </svg>
       </div>
-      <div class="hero-content">
+      <div class="hero-content deckIntro">
         <h1><span>LAKE WINNIPESAUKEE &nbsp; / &nbsp; NH</span>Find your way<br>back to the dock.</h1>
         <p class="subhead">Save your launch, find fuel and keep a trip log. Free, with no account.</p>
         <div class="cta-row">
           <button class="btn btn-primary" onclick="openApp({fromLanding:true})">Open lake map</button>
           <a href="#how" class="btn btn-secondary">How it works</a>
         </div>
+      </div>
+      <div class="demoFrame"><div id="lakeDemo" aria-label="Explore Lake Winnipesaukee"></div>
+        <nav aria-label="Explore the lake" id="demoTabs"><button>Alton Bay</button><button>Ellacoya</button><button>Glendale</button></nav>
       </div>
     </section>
 
@@ -1831,17 +1836,17 @@
       <p class="section-sub">A planning aid, not a nautical chart. Check current charts and posted markers.</p>
       <div class="value-props">
         <div class="prop">
-          <div class="prop-icon" aria-hidden="true">📍</div>
+          <button class="tryMap" data-tool="dockBtn">Try saving a launch ↗</button>
           <h3>Remember your launch</h3>
           <p>Pan the cross to your dock and tap Launch. Save a private pin to find it again, even after closing the app.</p>
         </div>
         <div class="prop">
-          <div class="prop-icon" aria-hidden="true">⚠️</div>
+          <button class="tryMap" data-tool="fabMark">Mark a spot ↗</button>
           <h3>Keep your own field notes</h3>
           <p>Mark a rock or shallow spot on your device. Reports are not shared automatically or verified.</p>
         </div>
         <div class="prop">
-          <div class="prop-icon" aria-hidden="true">🍽</div>
+          <button class="tryMap" data-tool="quickFuel">Explore fuel docks ↗</button>
           <h3>Find a fuel stop</h3>
           <p>Browse gas, diesel, pump-outs and ramps by distance from the map center. Check access before you go.</p>
         </div>
@@ -1922,11 +1927,16 @@
   <button id="lakeSignal" role="status" hidden></button>
   <dialog id="kit" aria-label="Lake kit"><header><strong>Lake kit</strong><button id="kitDone">Done</button></header><button id="kitStatus" class="danger" hidden></button><nav id="kitNav"></nav><div id="kitPage"></div></dialog>
   <div id="connection" role="status" hidden></div>
-  <button id="whereBtn" onclick="showRescueModal()">Where am I?</button>
+  <div id="quickDeck"><button id="whereBtn" onclick="showRescueModal()">Where am I?</button>
+    <button id="returnPin" hidden>Home</button><button id="quickFuel">Fuel</button><button id="displayBtn">Display</button></div>
+  <dialog id="displayPanel" aria-label="Display settings"><h2>On the water</h2>
+    <button id="unitToggle">Units</button><button id="boatToggle">Boating mode</button>
+    <button id="awakeToggle">Keep awake</button><small id="awakeInfo" role="status"></small>
+    <p>Keep this screen visible. Locking or switching apps may stop recording and alarms.</p><button id="displayDone">Done</button></dialog>
 
   <div id="topbar" class="hud">
     <div id="title">
-      <button id="backToLanding" onclick="showLanding()" title="Back to landing" aria-label="Back to landing">← Home</button>
+      <button id="backToLanding" onclick="showLanding()" title="Back to landing" aria-label="Back to landing">← About</button>
       <span id="titleText">Winni Nav <small>Live GPS · Recreation aid</small></span>
     </div>
     <div class="topbar-actions">
@@ -2115,6 +2125,49 @@
     // Built 2026-07-05. v1.
     // ====================================================================
 
+    // Presentation only: keep GPS, trip storage, safety limits and GPX in native units.
+    window.winniUnits = (() => {
+      const key = 'winniUnits.v1';
+      let us = false;
+      try { us = localStorage.getItem(key) === 'us'; } catch {}
+      const label = () => us ? 'US' : 'Nautical';
+      const speedUnit = () => us ? 'mph' : 'kn';
+      function speed(knots) {
+        if (!Number.isFinite(knots) || knots < 0) return '—';
+        return (knots * (us ? 1852 / 1609.344 : 1)).toFixed(1) + ' ' + speedUnit();
+      }
+      function shortDistance(meters) {
+        return us ? Math.round(meters / 0.3048) + ' ft' : Math.round(meters) + ' m';
+      }
+      function distance(meters) {
+        if (!Number.isFinite(meters) || meters < 0) return '—';
+        if (meters < 100) return shortDistance(meters);
+        return (meters / (us ? 1609.344 : 1852)).toFixed(2) + (us ? ' mi' : ' nm');
+      }
+      function accuracy(meters) {
+        return us ? Math.ceil(meters / 0.3048) + ' ft' : Math.ceil(meters) + ' m';
+      }
+      function toggle() {
+        us = !us;
+        try { localStorage.setItem(key, us ? 'us' : 'nautical'); } catch {}
+        window.dispatchEvent(new Event('winni-units'));
+        return label();
+      }
+      return { distance, shortDistance, accuracy, speed, speedUnit, toggle, label };
+    })();
+
+    // Refresh open summaries in place so toggling never resets an in-progress edit.
+    function unitSpan(kind, value) {
+      if (!Number.isFinite(value)) return '—';
+      return `<span data-measure="${kind}" data-value="${value}">${winniUnits[kind](value)}</span>`;
+    }
+    window.addEventListener('winni-units', () => {
+      document.querySelectorAll('[data-measure]').forEach(el => {
+        const { measure, value } = el.dataset;
+        if (measure === 'distance' || measure === 'speed') el.textContent = winniUnits[measure](Number(value));
+      });
+    });
+
     const WINNI_CENTER = [43.5682, -71.3214];
     const WINNI_BOUNDS = L.latLngBounds([43.40, -71.55], [43.76, -71.10]);
 
@@ -2168,7 +2221,7 @@
       { name: "Downing's Landing", lat: 43.470804, lng: -71.2336994, fee: "Unknown", note: "Rt 11 / 28A, Alton Bay. Gas dock." },
       { name: "Roberts Cove Basin", lat: 43.5285052, lng: -71.2140153, fee: "$20", note: "28 Basin Rd, Alton. Cash only. Soda, ice cream, restrooms." },
       { name: "Echo Point (Alton)", lat: 43.503229, lng: -71.247661, fee: "Free", note: "Public ramp, Alton." },
-      { name: "West Alton Marina", lat: 43.542982, lng: -71.297794, fee: "$40 daily", note: "Rt 11 & 11A, West Alton. 24/7 access." },
+      { name: "West Alton Marina", lat: 43.542982, lng: -71.297794, fee: "Check with operator", note: "Rt 11 & 11A, West Alton." },
       { name: "Alton Public Dock", lat: 43.472798, lng: -71.23666, fee: "Free", note: "Town water access, Alton Bay." },
 
       // South-east shore
@@ -2201,6 +2254,7 @@
     // PLEASE REPORT OUT-OF-DATE INFO: open the icon to read the marina
     // popup, then email corrections to the app maintainer.
     const MARINA_SERVICES = {
+      launch:     { label: 'Ramp',       cls: 'service' },
       gas:        { label: 'Gas',        cls: 'fuel' },
       diesel:     { label: 'Diesel',     cls: 'diesel' },
       pumpout:    { label: 'Pump-out',   cls: 'pump' },
@@ -2373,8 +2427,8 @@
         town: "West Alton",
         services: ["gas", "diesel", "pumpout", "slips", "storage", "service"],
         phone: "",
-        season: "Year-round (24/7 access)",
-        note: "Rt 11 & 11A. Advertised 24/7 access — useful for off-hours fuel.",
+        season: "Seasonal fuel and launch",
+        note: "Rt 11 & 11A. Confirm access with operator.",
       },
       {
         name: "Roberts Cove Marina",
@@ -2620,6 +2674,83 @@
         note: "At the Weirs Bridge. 2013 marina directory.",
       },
     ];
+
+    // Join known aliases only: unrelated facilities can share an approximate pin.
+    const directoryKey = text => text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const directoryAliases = new Map([
+      ["Goodhue Boat Company / Shep Brown's", "Goodhue Boat Company / Shep Brown's Marina"],
+      ['Glendale Docks', 'Glendale Marine (Glendale Docks)'],
+      ['Silver Sands Marina (Weirs Beach)', 'Silver Sands Marina'],
+      ['Christmas Island (Lakeport)', 'Christmas Island Marina'],
+      ["Downing's Landing / Gas Dock", "Downing's Landing"],
+      ['Roberts Cove Marina', 'Roberts Cove Basin'],
+      ['Meredith Marine', 'Meredith Marina'],
+    ]);
+    const directory = new Map();
+    for (const place of [...MARINAS, ...LAUNCHES]) {
+      const name = directoryAliases.get(place.name) || place.name;
+      const key = directoryKey(name);
+      const entry = directory.get(key) || { ...place, name, services: [], aliases: [] };
+      entry.aliases.push(place.name);
+      entry.services = [...new Set([...entry.services, ...(place.services || ['launch'])])];
+      if (!place.services) entry.launch = place;
+      directory.set(key, entry);
+    }
+    // Operator checks cover only the listed fields, never the pin or legacy claims.
+    const operatorChecks = {
+      'West Alton Marina': {
+        checked: '2026-12-17', sources: ['https://westaltonmarina.com/'],
+        services: ['gas', 'pumpout', 'launch'], phone: '603-875-7788',
+        hours: 'Fuel and launch closed for the 2026 season. In season: launch check-in 8 am–5 pm; fuel hours unknown.',
+      },
+      'Mountain View Yacht Club': {
+        checked: '2026-12-17', sources: ['https://mvyc.biz/hours/'],
+        services: ['gas', 'pumpout', 'ice', 'parts'], phone: '603-293-0059',
+        hours: 'May–Oct daily 8 am–5 pm; Jun 15–Sep 7 Fri/Sat until 7:30 pm. Nov–Apr Mon–Fri 8 am–4:30 pm. Closed Dec 21, 2026–Jan 3, 2027. Confirm winter fuel access.',
+      },
+      'Roberts Cove Basin': {
+        checked: '2026-12-17', sources: ['https://www.robertscovebasin.com/', 'https://www.robertscovebasin.com/contact-us'],
+        services: ['gas', 'launch', 'slips'], phone: '603-569-6040',
+        hours: 'Gas dock closed for the 2026 season. In-season hours unknown.',
+      },
+      "Fay's Boat Yard": {
+        checked: '2026-12-17', sources: ['https://www.faysboatyard.com/contactus'],
+        services: ['parts'], phone: '603-293-8000',
+      },
+      'Meredith Marina': {
+        checked: '2026-12-17', sources: ['https://www.mbmboats.com/contactus'],
+        alias: 'Meredith Bay Marina', services: ['gas'], phone: '603-279-7921',
+        hours: 'Meredith Bay Marina gas dock closed for the 2026 season. In-season hours unknown.',
+      },
+    };
+    for (const p of directory.values()) {
+      p.operator = operatorChecks[p.name];
+      if (p.operator) p.services = [...new Set([...p.services, ...p.operator.services])];
+    }
+    function serviceSummary(p) {
+      const checked = p.operator?.services || [];
+      const other = p.services.filter(s => !checked.includes(s));
+      const labels = ids => ids.map(s => MARINA_SERVICES[s]?.label || s).join(', ');
+      return [checked.length && `Verified: ${labels(checked)}`, other.length && `Unverified: ${labels(other)}`]
+        .filter(Boolean).join(' · ') || 'Services unknown';
+    }
+    const directoryFilters = new Map([
+      ['gas', 'gas'], ['gasoline', 'gas'], ['fuel', 'gas'], ['gas dock', 'gas'],
+      ['diesel', 'diesel'], ['pumpout', 'pumpout'], ['pump out', 'pumpout'],
+      ['ramp', 'launch'], ['ramps', 'launch'], ['launch', 'launch'], ['launches', 'launch'],
+      ['boat ramp', 'launch'], ['boat launch', 'launch'], ['boat ramps', 'launch'],
+    ]);
+    function rankedDirectory(type, center = map.getCenter()) {
+      return [...directory.values()].filter(p => p.services.includes(type))
+        .map(p => ({ p, d: map.distance(center, p) / 1852 }))
+        .sort((a, b) => a.d - b.d);
+    }
+    function directoryResult(p) {
+      return { kind: 'directory', label: p.name, place: p, lat: p.lat, lng: p.lng,
+        icon: p.launch ? '⛵' : '⚓',
+        meta: [p.town, serviceSummary(p)].filter(Boolean).join(' · '),
+        keywords: directoryKey([...p.aliases, p.operator?.alias, p.launch?.note, p.note].join(' ')) };
+    }
 
     // ----- Bridges & low-clearance crossings (SEED DATA) -----
     // Static layer (off by default, per AGENTS.md rule #1) marking places on
@@ -2869,7 +3000,7 @@
             iconAnchor: [14, 14],
           })
         }).addTo(layers.launches).bindPopup(
-          `<strong>${l.name}</strong><br>Fee: ${l.fee}<br>${l.note}`
+          marinaPopupHTML(l), { maxHeight: 240 }
         );
       });
       // Off by default — first-time visitors explore layers themselves.
@@ -4481,70 +4612,32 @@
     }
 
     // ----- Marina static-layer rendering -----
-    function marinaHoursRowHTML(label, value) {
-      if (!value) return `<tr><td>${label}</td><td><em style="color:#999;">—</em></td></tr>`;
-      return `<tr class="${weekdayIsToday(label) ? 'today' : ''}"><td>${label}</td><td>${escapeHtml(value)}</td></tr>`;
+    function directoryEntry(place) {
+      return directory.get(directoryKey(directoryAliases.get(place.name) || place.name));
     }
-
-    function weekdayIsToday(short) {
-      // Map 3-letter day code to JS getDay() index. Compare local UTC date
-      // since this is advisory.
-      const jsDays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-      const today = new Date();
-      return jsDays[today.getDay()] === short;
+    function marinaPopupHTML(place) {
+      const p = directoryEntry(place);
+      const info = p.operator;
+      const phone = info?.phone;
+      const call = phone ? `<a href="tel:${phone.replace(/\D/g, '')}">${escapeHtml(phone)}</a>` : 'unknown';
+      const links = info?.sources.map((url, i) =>
+        `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${i ? 'Contact' : 'Operator'}</a>`).join(' · ');
+      const access = p.launch && !info?.services.includes('launch')
+        ? `<br>Ramp reference (unverified): ${escapeHtml(p.launch.fee)} · ${escapeHtml(p.launch.note)}` : '';
+      const dest = `${p.lat},${p.lng}`;
+      return `<strong>${escapeHtml(p.name)}</strong> ${escapeHtml(p.town || '')}<br>
+        ${escapeHtml(serviceSummary(p))}<br>
+        Phone: ${call}<br>Hours: ${escapeHtml(info?.hours || 'unknown')}<br>
+        ${info ? `${links} · Verified ${info.checked}` : 'Last verified: unknown'}${access}
+        ${p.source ? `<br><small>Historical reference: ${escapeHtml(p.source)}</small>` : ''}
+        <br>Approximate pin. Verify location, services and access before leaving.
+        <br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving">Driving directions</a>`;
     }
-
-    function marinaPopupHTML(m) {
-      // Services chips
-      const chips = (m.services || [])
-        .map(s => MARINA_SERVICES[s])
-        .filter(Boolean)
-        .map(s => `<span class="marina-chip ${s.cls}">${s.label}</span>`)
-        .join('');
-      // Hours
-      const dayOrder = [
-        ['mon','Mon'], ['tue','Tue'], ['wed','Wed'],
-        ['thu','Thu'], ['fri','Fri'], ['sat','Sat'], ['sun','Sun'],
-      ];
-      const hoursRows = m.hours ? dayOrder.map(([k, lbl]) =>
-        marinaHoursRowHTML(lbl, m.hours[k])
-      ).join('') : '';
-      const hoursTable = hoursRows
-        ? `<table class="marina-hours"><tbody>${hoursRows}</tbody></table>`
-        : '';
-      const seasonLine = m.season
-        ? `<div style="font-size:11px;color:#555;margin-top:4px;">Season: <strong>${escapeHtml(m.season)}</strong></div>`
-        : '';
-      // Phone — use tel: link, only render if present
-      const phoneLine = m.phone
-        ? `<a class="call-btn" href="tel:${m.phone.replace(/[^0-9+]/g,'')}">📞 ${escapeHtml(m.phone)}</a>`
-        : '';
-      // Route to here — opens native maps with directions from current map center
-      // Fall back to current GPS if available; otherwise just destination pin
-      const dest = `${m.lat},${m.lng}`;
-      const routeBtn = `<a class="route-btn" target="_blank" rel="noopener" `
-        + `href="https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving">🧭 Route to here</a>`;
-      // Phone note if unverified
-      const phoneNote = m.phone
-        ? ''
-        : `<div style="font-size:11px;color:#888;margin-top:4px;font-style:italic;">Phone not verified — call directory assistance or check marina signage on arrival.</div>`;
-      // Source citation (AGENTS.md rule #1)
-      const sourceBox = m.source
-        ? `<div class="marina-source"><strong>Source:</strong> ${escapeHtml(m.source)}</div>`
-        : '';
-      return `
-        <strong style="font-size:14px;">${escapeHtml(m.name)}</strong>${m.town ? ` <small style="color:#888;">· ${escapeHtml(m.town)}</small>` : ''}<br>
-        ${chips ? `<div class="marina-chips">${chips}</div>` : ''}
-        ${m.note ? `<div style="font-size:12px;color:#333;margin:4px 0;">${escapeHtml(m.note)}</div>` : ''}
-        ${seasonLine}
-        ${hoursTable}
-        <div class="marina-actions">
-          ${routeBtn}
-          ${phoneLine}
-        </div>
-        ${phoneNote}
-        ${sourceBox}
-      `;
+    function showDirectoryPlace(p) {
+      setFollow(false, { userGesture: true });
+      map.setView(p, 15, { animate: false });
+      L.popup({ maxWidth: 235, maxHeight: Math.max(140, innerHeight - 370), autoPanPaddingTopLeft: [20, 150] })
+        .setLatLng(p).setContent(marinaPopupHTML(p)).openOn(map);
     }
 
     function marinaIcon() {
@@ -4559,7 +4652,7 @@
     function addMarinaToLayer(m) {
       L.marker([m.lat, m.lng], { icon: marinaIcon(), title: m.name })
         .addTo(layers.marinas)
-        .bindPopup(marinaPopupHTML(m));
+        .bindPopup(marinaPopupHTML(m), { maxHeight: 240 });
     }
 
     function rebuildMarinaLayer() {
@@ -4732,6 +4825,7 @@
 
     window.cancelModal = function() {
       document.getElementById('modal').classList.remove('show');
+      if (pendingBuoyLatLng) exitBuoyMode();
       pendingBuoyLatLng = null;
     };
 
@@ -4867,7 +4961,6 @@
         refreshPoisMasterFromSubs();
       }
       cancelModal();
-      exitBuoyMode();
     };
 
     window.confirmBuoy = function() {
@@ -4883,7 +4976,6 @@
       };
       addBuoy(buoy);
       cancelModal();
-      exitBuoyMode();
     };
 
     window.confirmHazard = function() {
@@ -4902,7 +4994,6 @@
       document.getElementById('layerHazards').checked = true;
       layers.hazards.addTo(map);
       cancelModal();
-      exitBuoyMode();
     };
 
     function showDepthModal() {
@@ -4959,7 +5050,6 @@
       document.getElementById('layerDepths').checked = true;
       layers.depths.addTo(map);
       cancelModal();
-      exitBuoyMode();
     };
 
     // ----- Route drawing (finger-draw channels / recommended routes) -----
@@ -5116,7 +5206,7 @@
       const distNm = computeRouteDistanceNm(route.points);
       const addedStr = route.added ? new Date(route.added).toLocaleDateString() : '—';
       body.innerHTML = `
-        <p style="margin:0 0 8px;"><strong>Unverified reference route</strong> — captain-drawn. ${route.points.length} waypoints · ${distNm.toFixed(1)} nm.</p>
+        <p style="margin:0 0 8px;"><strong>Unverified reference route</strong> — captain-drawn. ${route.points.length} waypoints · ${unitSpan('distance', distNm * 1852)}.</p>
         <p style="margin:0 0 8px; font-size:12px; color:#666;">Added ${addedStr}${route.section ? ' · section ' + route.section : ''}.</p>
         ${route.source ? `<p style="margin:0 0 8px; font-size:12px; color:#444;">${escapeHtml(route.source)}</p>` : ''}
         <p style="margin:8px 0 0; padding:8px; background:#fff3cd; border:1px solid #ffeeba; border-radius:6px; font-size:12px; color:#856404;">
@@ -5489,11 +5579,11 @@ ${trkpts}
       const dist = tripDistanceKm(trip);
       const dur = tripDurationMin(trip);
       const maxSp = tripMaxSpeedKn(trip);
-      line.bindPopup(
+      line.bindPopup(() =>
         `<strong>${trip.name}</strong><br>` +
         `<small>${new Date(trip.started).toLocaleString()}</small><br>` +
-        `Distance: ${dist.toFixed(2)} km &middot; Duration: ${dur.toFixed(1)} min<br>` +
-        `Max speed: ${maxSp.toFixed(1)} kn &middot; ${trip.points.length} pts<br>` +
+        `Distance: ${unitSpan('distance', dist * 1000)} &middot; Duration: ${dur.toFixed(1)} min<br>` +
+        `Max speed: ${unitSpan('speed', maxSp)} &middot; ${trip.points.length} pts<br>` +
         `<a href="#" onclick="exportTripGPX('${trip.id}'); return false;">Export GPX</a> ` +
         `&middot; <a href="#" onclick="deleteTrip('${trip.id}'); return false;">Delete</a>`
       );
@@ -5940,24 +6030,27 @@ ${tracks}
       pill.classList.toggle('show', show);
     }
 
+    let keepScreenOn = false, requestingScreen = false;
     async function acquireWakeLock() {
+      if (!keepScreenOn || wakeLock || requestingScreen || document.hidden) return;
       if (!('wakeLock' in navigator)) return;  // unsupported, no-op
       try {
-        wakeLock = await navigator.wakeLock.request('screen');
+        requestingScreen = true;
+        const lock = await navigator.wakeLock.request('screen');
+        if (!keepScreenOn || document.hidden) { await lock.release(); return; }
+        wakeLock = lock;
         wakeLock.addEventListener('release', () => {
           // Auto-released (tab hidden, screen locked, low battery).
           // Clear our reference so visibilitychange can re-acquire
           // when the tab becomes visible again.
-          wakeLock = null;
-          if (gpsFollow && document.visibilityState === 'visible') {
-            acquireWakeLock();
-          }
+          if (wakeLock === lock) wakeLock = null;
+          window.refreshDeck?.();
         });
       } catch (err) {
         // Permission / low battery / etc — non-fatal; follow still works.
         console.warn('Wake Lock request failed:', err);
         wakeLock = null;
-      }
+      } finally { requestingScreen = false; window.refreshDeck?.(); }
     }
 
     function releaseWakeLock() {
@@ -5989,7 +6082,7 @@ ${tracks}
           programmaticMove = true;
           map.panTo(userMarker.getLatLng(), { animate: true, duration: 0.6 });
         }
-      } else if (!gpsFollow && wasOn) {
+      } else if (!gpsFollow && wasOn && !keepScreenOn) {
         // Just turned off.
         releaseWakeLock();
       }
@@ -6009,7 +6102,7 @@ ${tracks}
     // Re-acquire wake lock when returning to the tab if follow is still
     // on and the OS auto-released it while we were backgrounded.
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && gpsFollow && !wakeLock) {
+      if (document.visibilityState === 'visible' && keepScreenOn && !wakeLock) {
         acquireWakeLock();
       }
     });
@@ -6077,9 +6170,9 @@ ${tracks}
       body.innerHTML = `
         <p style="margin: 0 0 8px;">
           <strong>${trip.points.length}</strong> points &middot;
-          <strong>${dist.toFixed(2)}</strong> km &middot;
+          <strong>${unitSpan('distance', dist * 1000)}</strong> &middot;
           <strong>${dur.toFixed(1)}</strong> min &middot;
-          max <strong>${maxSp.toFixed(1)}</strong> kn
+          max <strong>${unitSpan('speed', maxSp)}</strong>
         </p>
         <label>Name this trip</label>
         <input type="text" id="tripNameInput" value="${trip.name.replace(/"/g, '&quot;')}" />
@@ -6151,8 +6244,21 @@ ${tracks}
       updateTripRecButton();
     }
 
+    function renderSpeed(knots) {
+      const value = document.getElementById('speed');
+      value.textContent = winniUnits.speed(knots).split(' ')[0];
+      value.nextElementSibling.textContent = winniUnits.speedUnit();
+    }
+    renderSpeed(null);
+    window.addEventListener('winni-units', () => {
+      const valid = hasGpsFix();
+      renderSpeed(valid ? lastPos.speedKn : null);
+      if (valid) setGpsStatus(fixDetails(), 'on');
+      refreshRescuePosition();
+    });
+
     function fixDetails() {
-      return `${new Date(lastTime).toISOString().slice(11, 19)} UTC ±${Math.ceil(lastPos.accuracy)} m`;
+      return `${new Date(lastTime).toISOString().slice(11, 19)} UTC ±${winniUnits.accuracy(lastPos.accuracy)}`;
     }
 
     function refreshRescuePosition() {
@@ -6205,7 +6311,7 @@ ${tracks}
       }
 
       const speedKn = Number.isFinite(c.speed) && c.speed >= 0 ? c.speed * 1.94384 : null;
-      document.getElementById('speed').textContent = speedKn == null ? '—' : speedKn.toFixed(1);
+      renderSpeed(speedKn);
 
       // Geolocation reports course over ground, not the boat's heading.
       const course = speedKn > 0.5 && Number.isFinite(c.heading) && c.heading >= 0 && c.heading < 360
@@ -6359,7 +6465,7 @@ ${tracks}
         : null;
       const launchLine = nearestLaunch
         ? `<strong>${escapeHtml(nearestLaunch.p.name)}</strong> ` +
-          `(${nearestLaunch.km.toFixed(1)} km, ${_compassArrow(launchBearing)} direction).`
+          `(${winniUnits.distance(nearestLaunch.km * 1000)}, ${_compassArrow(launchBearing)} direction).`
         : '<em>no launch data</em>';
 
       const marinaBearing = nearestMarina
@@ -6367,14 +6473,15 @@ ${tracks}
         : null;
       const marinaLine = nearestMarina
         ? `<strong>${escapeHtml(nearestMarina.p.name)}</strong> ` +
-          `(${nearestMarina.km.toFixed(1)} km, ${_compassArrow(marinaBearing)} direction).`
+          `(${winniUnits.distance(nearestMarina.km * 1000)}, ${_compassArrow(marinaBearing)} direction).`
         : '<em>no marina data</em>';
       return `
         <p style="margin: 0 0 8px; font-size: 13px; color: #555;">GPS fix: ${new Date(lastTime).toISOString().slice(0, 10)} ${fixDetails()}</p>
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
-          <input id="rescueLatLng" type="text" readonly value="${lat.toFixed(5)}, ${lng.toFixed(5)}"
-                 style="flex:1;font-family:monospace;font-size:14px;font-weight:700;padding:8px;border:1px solid #ccc;border-radius:6px;color:#0a3d62;background:#f8f9fa;" />
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <input id="rescueLatLng" aria-label="Estimated GPS coordinates" type="text" readonly value="${lat.toFixed(5)}, ${lng.toFixed(5)}"
+                 style="flex:0 0 100%;min-width:0;font-family:monospace;font-size:16px;font-weight:700;padding:8px;border:1px solid #ccc;border-radius:6px;color:#0a3d62;background:#f8f9fa;" />
           <button class="btn btn-secondary" id="rescueCopyBtn" style="padding:8px 10px;">Copy</button>
+          ${typeof navigator.share === 'function' ? '<button class="btn btn-secondary" id="rescueShareBtn">Share…</button>' : ''}
         </div>
         <p style="margin: 0 0 4px;"><strong>Nearest public launch:</strong> ${launchLine}</p>
         <p style="margin: 0 0 4px;"><strong>Nearest marina/fuel:</strong> ${marinaLine}</p>
@@ -6388,7 +6495,7 @@ ${tracks}
       const title = document.getElementById('modalTitle');
       title.textContent = '🆘 Where am I';
       body.innerHTML = `
-        <p><strong>In an emergency, call 911.</strong> This app does not send your location or request help. Tell dispatch your location and nearby landmarks.</p>
+        <p><strong>In an emergency, call 911.</strong> This app does not send your location automatically or request help. Tell dispatch your location and nearby landmarks.</p>
         <div id="rescuePosition">${rescuePositionHtml()}</div>
         <p style="margin: 0 0 8px; font-size: 13px;"><strong>Emergency contacts</strong></p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -6402,10 +6509,19 @@ ${tracks}
       modal.classList.add('show');
       body.querySelector('#rescuePosition').onclick = async event => {
         const cb = event.target;
-        if (cb.id !== 'rescueCopyBtn') return;
+        if (cb.id !== 'rescueCopyBtn' && cb.id !== 'rescueShareBtn') return;
         expireGpsFix();
         if (!hasGpsFix()) return;
         const input = document.getElementById('rescueLatLng');
+        if (cb.id === 'rescueShareBtn') {
+          const date = new Date(lastTime).toISOString().slice(0, 10);
+          try {
+            await navigator.share({ text: `Estimated GPS position: ${input.value} (${date} ${fixDetails()})` });
+          } catch (err) {
+            if (err.name !== 'AbortError') cb.textContent = 'Share failed — use Copy';
+          }
+          return;
+        }
         try {
           await navigator.clipboard.writeText(input.value);
           cb.textContent = 'Copied ✓';
@@ -6415,6 +6531,8 @@ ${tracks}
         }
       };
     }
+
+    const tripInstructions = 'Start GPS and wait for a good fix. GPS alone does not record a trip. Tap <strong>Record</strong> (⏺) to start, then tap ⏹ to stop and save.';
 
     function showTripsModal() {
       const modal = document.getElementById('modal');
@@ -6426,8 +6544,7 @@ ${tracks}
         body.innerHTML = `
           <p>No trips recorded yet.</p>
           <p style="font-size:12px;color:#666;">
-            Tap <strong>Start GPS</strong> to begin recording a trip.
-            The trip will auto-save when you tap Stop GPS, and you'll get to name it.
+            ${tripInstructions}
           </p>
           <p style="font-size:12px;color:#666;">
             Or restore a previously exported GPX file (single trip or the
@@ -6453,7 +6570,7 @@ ${tracks}
                 <strong>${escapeHtml(t.name)}</strong>
                 <div style="font-size:12px;color:#555;">
                   ${new Date(t.started).toLocaleString()}<br>
-                  ${d.toFixed(2)} km &middot; ${dur.toFixed(1)} min &middot; max ${mx.toFixed(1)} kn &middot; ${t.points.length} pts
+                  ${unitSpan('distance', d * 1000)} &middot; ${dur.toFixed(1)} min &middot; max ${unitSpan('speed', mx)} &middot; ${t.points.length} pts
                 </div>
                 <div style="margin-top: 6px;">
                   <button class="btn btn-secondary" style="padding:4px 8px;font-size:12px;" onclick="viewTripOnMap('${t.id}')">View</button>
@@ -6467,7 +6584,7 @@ ${tracks}
         body.innerHTML = `
           <p style="font-size:12px;color:#666;margin:0 0 8px;">
             <strong>${storedTrips.length}</strong> trip${storedTrips.length===1?'':'s'} &middot;
-            <strong>${totalKm.toFixed(2)}</strong> km total &middot;
+            <strong>${unitSpan('distance', totalKm * 1000)}</strong> total &middot;
             <strong>${totalMin.toFixed(0)}</strong> min total
           </p>
           <div style="max-height: 50vh; overflow-y: auto;">${rows}</div>
@@ -6643,10 +6760,10 @@ ${tracks}
             Data sources: Roche Realty launch list, NH GRANIT/NHDES bathymetry, Lake Winnipesaukee marina directory (reference), Lake Winnipesaukee POI directory (2014–2016), OpenStreetMap base map.<br>
             Tap 📍 then tap the map to add a buoy, hazard, POI, or depth sounding — pick which in the popup.<br>
             Tap a ⚓ marina marker for hours, services, “Route to here”, and (when added) a phone link.<br>
-            Tap 🆘 for emergency numbers and, with a good GPS fix, estimated coordinates to read or copy. Nothing is sent automatically.<br>
+            Tap 🆘 for emergency numbers and, with a good GPS fix, estimated coordinates to read, copy or share on supported devices. Nothing is sent automatically.<br>
             Tap 🛶 to view, rename, export (GPX), delete, or <strong>📥 import</strong> past trips.<br>
             Tap the 🚤 boat icon to pick your vessel — the icon shown at your GPS location. 9 options from speedboat to mermaid. Your choice is saved locally and applied immediately.<br>
-            Trips auto-record while GPS is on and auto-save when you stop.<br>
+            ${tripInstructions}<br>
             Tap a shipped (teal) route line for label, distance, GPX export, and "Route to start" in Google Maps.
           </p>
           <p style="font-size:12px;color:#666;">
@@ -6794,6 +6911,7 @@ ${tracks}
     function showLanding() {
       if (!window.dispatchEvent(new Event('winni-leave', {cancelable:true}))) return;
       if (watchId !== null) stopTracking('Map closed');
+      keepScreenOn = false; releaseWakeLock();
       document.body.classList.add('landing-open');
       document.body.classList.remove('app-view');
       try { localStorage.setItem(VIEW_KEY, 'landing'); } catch (e) {}
@@ -6875,26 +6993,7 @@ ${tracks}
 
     function buildSearchIndex() {
       const items = [];
-      // Launches
-      if (typeof LAUNCHES !== 'undefined') {
-        LAUNCHES.forEach(l => items.push({
-          kind: 'launch',
-          label: l.name,
-          meta: l.note || '',
-          lat: l.lat, lng: l.lng,
-          icon: '⛵',
-        }));
-      }
-      // Marinas
-      if (typeof MARINAS !== 'undefined') {
-        MARINAS.forEach(m => items.push({
-          kind: 'marina',
-          label: m.name,
-          meta: (m.town || '') + (m.season ? ' · ' + m.season : ''),
-          lat: m.lat, lng: m.lng,
-          icon: '⚓',
-        }));
-      }
+      for (const p of directory.values()) items.push(directoryResult(p));
       // POIs (seeded + user-added, once storedPois is loaded)
       if (typeof storedPois !== 'undefined' && Array.isArray(storedPois)) {
         storedPois.forEach(p => {
@@ -6945,10 +7044,14 @@ ${tracks}
         const query = q.trim().toLowerCase();
         clear.style.display = q ? 'inline-block' : 'none';
         if (!query) { panel.classList.remove('show'); return; }
-        const matches = searchIndex
-          .filter(it => (it.label || '').toLowerCase().includes(query)
-                     || (it.meta || '').toLowerCase().includes(query))
-          .slice(0, 12);
+        const key = directoryKey(query);
+        const service = directoryFilters.get(key);
+        const matches = service
+          ? rankedDirectory(service).map(({p}) => directoryResult(p))
+          : searchIndex.filter(it => (it.label || '').toLowerCase().includes(query)
+                     || (it.meta || '').toLowerCase().includes(query)
+                     || (key && it.keywords?.includes(key))).slice(0, 12);
+        panel.scrollTop = 0;
         if (matches.length === 0) {
           panel.innerHTML = '<div class="search-empty">No matches on the map yet.</div>';
         } else {
@@ -6967,7 +7070,10 @@ ${tracks}
         panel.querySelectorAll('.search-result').forEach((el, i) => {
           el.addEventListener('click', () => {
             const m = matches[i];
-            if (m && typeof map !== 'undefined' && map) {
+            if (m?.place) {
+              toggleSearch(false);
+              showDirectoryPlace(m.place);
+            } else if (m && typeof map !== 'undefined' && map) {
               map.setView([m.lat, m.lng], 15, { animate: true });
             }
             panel.classList.remove('show');
@@ -7077,10 +7183,10 @@ ${tracks}
           Data sources: Roche Realty launch list, NH GRANIT/NHDES bathymetry, Lake Winnipesaukee marina directory (reference), Lake Winnipesaukee POI directory (2014–2016), OpenStreetMap base map.<br>
           Tap 📍 then tap the map to add a buoy, hazard, POI, or depth sounding — pick which in the popup.<br>
           Tap a ⚓ marina marker for hours, services, “Route to here”, and (when added) a phone link.<br>
-          Tap 🆘 for emergency numbers and, with a good GPS fix, estimated coordinates to read or copy. Nothing is sent automatically.<br>
+          Tap 🆘 for emergency numbers and, with a good GPS fix, estimated coordinates to read, copy or share on supported devices. Nothing is sent automatically.<br>
           Tap 🛶 to view, rename, export (GPX), delete, or <strong>📥 import</strong> past trips.<br>
           Tap the 🚤 boat icon to pick your vessel — the icon shown at your GPS location. 9 options from speedboat to mermaid. Your choice is saved locally and applied immediately.<br>
-          Trips auto-record while GPS is on and auto-save when you stop.<br>
+          ${tripInstructions}<br>
           Tap a shipped (orange) route line for label, distance, GPX export, and "Route to start" in Google Maps.
         </p>
         <p style="font-size:12px;color:#666;">
@@ -7374,6 +7480,7 @@ ${tracks}
          style="display:none"
          onchange="handleTripImportFile(this)" />
   <script src="/helm.js"></script>
+  <script src="/deck.js"></script>
   <script src="/lake.js"></script>
 </body>
 </html>

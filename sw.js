@@ -1,7 +1,7 @@
 /* Winni Nav: only the local shell and shipped data belong in CacheStorage. */
-const CACHE_NAME = 'winni-nav-v5';
+const CACHE_NAME = 'winni-nav-v6';
 const PRECACHE = [
-  '/', '/helm.css', '/helm.js', '/lake.js', '/lake.css',
+  '/', '/deck.css', '/deck.js', '/helm.css', '/helm.js', '/lake.js', '/lake.css',
   '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png',
   '/data/winni-routes.json', '/data/winni-buoys.json',
   '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',

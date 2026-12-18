@@ -30,6 +30,8 @@
   let pin
   function mark() {
     if (pin) pin.remove()
+    pin = null
+    window.refreshDeck?.()
     const saved = read()
     if (saved)
       pin = L.marker(saved, {
@@ -46,6 +48,14 @@
             coords(saved) +
             '<br>Personal pin · not a route',
         )
+  }
+  window.readHomePin = read
+  el('returnPin').onclick = () => {
+    const home = read()
+    if (!home || !pin) return mark()
+    setFollow(false, {userGesture:true})
+    map.setView(home, 15, {animate:false})
+    pin.openPopup()
   }
   function append(tag, text, parent = body) {
     const item = document.createElement(tag)
@@ -74,10 +84,8 @@
     mark()
     render()
   }
-  function render() {
-    body.replaceChildren()
-    const center = map.getCenter(),
-      saved = read()
+  function personal(center) {
+    const saved = read()
     if (saved) {
       append('p', 'Saved on this device · ' + coords(saved))
       button('viewDock', 'Show my launch on map', () => {
@@ -104,11 +112,18 @@
       'Private to this browser. A pin is a reference, not a safe course. Use an up-to-date lake chart.',
     )
     append('h3', 'Lake directory')
+  }
+  function render(mode) {
+    body.replaceChildren()
+    const center = map.getCenter()
+    el('dockTitle').textContent = mode === 'fuel' ? 'Fuel & ramps' : 'My launch'
+    dialog.querySelector('header small').textContent = mode === 'fuel' ? 'WINNI NAV / DIRECTORY' : 'WINNI NAV / PERSONAL'
+    if (mode !== 'fuel') personal(center)
     const tabs = append('div', '')
     tabs.className = 'dockTabs'
     append(
       'p',
-      'Straight-line nautical miles from map center. Not travel distances. Confirm services and access before leaving.',
+      'Straight-line distances from map center, not travel distances. Includes unverified listings. Call before leaving.',
     )
     const list = append('div', '')
     list.id = 'dockList'
@@ -122,13 +137,7 @@
       list.replaceChildren()
       for (const tab of tabs.children)
         tab.setAttribute('aria-pressed', String(tab.id === type))
-      const entries =
-        type === 'launch'
-          ? LAUNCHES
-          : MARINAS.filter((m) => m.services?.includes(type))
-      const ranked = entries
-        .map((p) => ({ p, d: map.distance(center, p) / 1852 }))
-        .sort((a, b) => a.d - b.d)
+      const ranked = rankedDirectory(type, center)
       if (!ranked.length) append('p', 'No entries available.', list)
       for (const { p, d } of ranked) {
         const row = button(
@@ -136,32 +145,41 @@
           p.name,
           () => {
             dialog.close()
-            setFollow(false, { userGesture: true })
-            map.setView(p, 15, { animate: false })
-            const card = document.createElement('div')
-            append('strong', p.name, card)
-            append(
-              'p',
-              [groups[type], p.town, p.season, p.fee]
-                .filter(Boolean)
-                .join(' · '),
-              card,
-            )
-            append('span', 'Approximate pin. Verify location and access.', card)
-            L.popup({ maxWidth: 205, autoPanPaddingTopLeft: [20, 150] })
-              .setLatLng(p)
-              .setContent(card)
-              .openOn(map)
+            showDirectoryPlace(p)
           },
           list,
         )
+        const info = p.operator
+        const details = append('div', serviceSummary(p), list)
+        details.className = 'dockDetails'
+        const contact = append('div', 'Phone: ', details)
+        if (info?.phone) {
+          const call = append('a', info.phone, contact)
+          call.href = 'tel:' + info.phone.replace(/\D/g, '')
+        } else contact.append('unknown')
+        contact.append(' · Hours: ' + (info?.hours || 'unknown'))
+        if (info) {
+          const link = append('a', 'Operator checked ' + info.checked, details)
+          link.href = info.sources[0]
+          link.target = '_blank'
+          link.rel = 'noopener noreferrer'
+        } else append('div', 'Last verified: unknown', details)
         row.dataset.distance = d
-        append('span', d.toFixed(1) + ' nm', row)
+        const meters = d * 1852
+        const value = append('span', winniUnits.distance(meters), row)
+        value.dataset.measure = 'distance'
+        value.dataset.value = meters
       }
     }
     for (const [id, title] of Object.entries(groups))
       button(id, title, () => choose(id), tabs)
     choose('gas')
+    dialog.scrollTop = 0
+  }
+  window.openFuel = () => {
+    toggleSearch(false)
+    render('fuel')
+    dialog.showModal()
     dialog.scrollTop = 0
   }
   el('dockBtn').onclick = () => {
