@@ -161,6 +161,16 @@
   gap: 6px;
   text-align: left;
 }
+#dockList .dockDetails {
+  padding: 0 10px 12px;
+  color: #334e60;
+  font-size: 13px;
+}
+#dockList .dockDetails a {
+  color: #065e58;
+  display: inline-block;
+  padding-block: 4px;
+}
 #dockList span {
   white-space: nowrap;
   font-weight: 500;

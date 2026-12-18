@@ -1,0 +1,31 @@
+#top.hero {display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:26px;padding:36px 22px}
+.hero-bg {display:none}
+.demoFrame {min-width:0;border:1px solid #c8dfde;border-radius:22px;overflow:hidden;background:white;box-shadow:0 12px 35px #00374a18}
+#lakeDemo {height:clamp(240px,40vh,400px);isolation:isolate;position:relative;background:#d1ebee}
+#demoTabs,#quickDeck {display:flex;gap:4px;padding:6px}
+#demoTabs button,.tryMap,#displayPanel button,#quickDeck button {font:700 14px system-ui;color:#063f47;background:#e6f4f2;min-height:44px;border:0;border-radius:12px;padding:7px;cursor:pointer}
+#demoTabs button {flex:1}
+#demoTabs button[aria-pressed=true],#displayPanel button[aria-pressed=true],#displayDone {background:#07534e!important;color:white!important}
+#displayPanel button[aria-pressed=true]:after {content:' · On'}
+#displayPanel {width:min(90vw,350px);box-sizing:border-box;margin:auto;color:#0b3645;background:white;padding:19px;border:0;border-radius:20px;font:15px/1.4 system-ui}
+#displayPanel::backdrop {background:#00182ba6}
+#displayPanel button {width:100%;margin:5px 0}
+#displayPanel #pwaInstall {position:static;transform:none;width:auto;flex-wrap:wrap;padding:10px;max-width:100%}
+#quickDeck {position:absolute;left:6px;bottom:calc(93px + env(safe-area-inset-bottom));padding:0;width:min(421px,calc(100vw - 80px));z-index:1000}
+#quickDeck button {background:#063646;color:white;white-space:pre-line;flex:auto;box-shadow:0 2px 6px #00374640}
+#quickDeck #whereBtn {position:static;background:#fff4ec;color:#88260a;border:1px solid #ab4619}
+#quickDeck #returnPin {background:#00645a}
+body:not(.app-view) #quickDeck,body.search-open #quickDeck {display:none}
+#lakeTools {right:8px;top:calc(145px + env(safe-area-inset-top));font-size:13px;min-height:40px;padding:6px 10px;max-width:94vw}
+#buoyBanner {top:calc(150px + env(safe-area-inset-top))!important;max-width:94vw;box-sizing:border-box;text-align:center}
+body:has(#buoyBanner[style*="block"]) :is(#lakeTools,#recenterPill),body:has(#safetyDisclaimer[style*="flex"]) #lakeTools,body:has(#recenterPill.show) #lakeTools {display:none}
+.boating #actionSheet .fab {min-height:68px;color:#001625}
+.boating #quickDeck {bottom:calc(105px + env(safe-area-inset-bottom))}
+.boating #quickDeck button {min-height:52px;border:2px solid white}
+.boating #hudData {background:#00121b;color:white;font-weight:800}
+.boating #lakeSignal {bottom:calc(164px + env(safe-area-inset-bottom))}
+.boating #titleText small,.boating #appFootLink {display:none}
+@media(max-width:760px){#top.hero {grid-template-columns:minmax(0,1fr);padding:18px 16px;gap:16px}.hero .subhead {margin-bottom:14px}#lakeDemo {height:clamp(196px,32dvh,300px)}}
+@media(max-width:440px){#quickDeck button,#demoTabs button {font-size:12px;padding:4px}#quickDeck {gap:3px}#quickDeck #returnPin {min-width:81px}#quickDeck #whereBtn {max-width:96px}}
+@media(max-width:350px){#quickDeck {width:calc(100vw - 63px)}#lockBtn {right:3px}#quickDeck button {font-size:11px;padding:2px}#quickDeck #returnPin {min-width:74px}#quickDeck #whereBtn {max-width:76px}}
+@media(max-height:490px){#lakeTools {top:68px;right:115px;max-width:calc(100vw - 365px)} #buoyBanner {top:65px!important}body:has(#buoyBanner[style*="block"]) #hudData {display:none}}

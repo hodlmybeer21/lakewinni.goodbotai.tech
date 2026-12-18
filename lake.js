@@ -260,14 +260,14 @@
     const previous = driftWarning
     const good = hasGpsFix() && lastPos.accuracy <= 15 && !document.hidden
     let message = good
-      ? 'GPS ready · ±' + Math.ceil(lastPos.accuracy) + ' m'
-      : 'Start GPS and wait for accuracy within 15 m.'
+      ? 'GPS ready · ±' + winniUnits.accuracy(lastPos.accuracy)
+      : `Start GPS and wait for accuracy within ${winniUnits.distance(15)}.`
     driftWarning = ''
     if (origin) {
       if (!good) driftWarning = 'Anchor watch · GPS lost or unreliable'
       else {
         const d = map.distance(origin, lastPos)
-        message = `${Math.round(d)} m from start · ${origin.radius} m limit`
+        message = `${winniUnits.shortDistance(d)} from start · ${winniUnits.shortDistance(origin.radius)} limit`
         if (d >= origin.radius) driftWarning = 'Anchor watch · outside radius'
         else if (d + origin.accuracy + lastPos.accuracy >= origin.radius)
           driftWarning = 'Anchor watch · near limit, check position'
@@ -366,6 +366,7 @@
     updateWatch()
   }
   addEventListener('winni-fix', updateWatch)
+  addEventListener('winni-units', updateWatch)
   addEventListener('winni-leave', (event) => {
     if (!origin) return
     event.preventDefault()
@@ -408,6 +409,10 @@
       : current[0]?.event ||
         (storm ? 'Storm risk · ' + eastern(storm.startTime) + ' ET' : '')
     signal()
+    const hour = hours.find(h => Date.parse(h.startTime) <= now)
+    $('lakeTools').textContent = !offline && hour
+      ? `Lake kit · Forecast ${hour.temperature}°${hour.temperatureUnit} · ${hour.windDirection || ''} ${hour.windSpeed}`
+      : 'Lake kit · ' + (refreshing ? 'Checking weather…' : 'Forecast unavailable')
     if (!$('forecast')) return
     $('warnings').textContent = offline
       ? refreshing
@@ -616,6 +621,6 @@
   }
   for (const [id, [label]] of Object.entries(tabs))
     btn(id + 'Tab', label, () => show(id), nav)
-  $('lakeTools').onclick = () => show(active)
+  $('lakeTools').onclick = () => show('weather')
   $('kitDone').onclick = () => kit.close()
 })()

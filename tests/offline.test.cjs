@@ -16,7 +16,7 @@ test('local Leaflet 1.9.4 matches upstream SRI and includes images and license',
   for (const image of images) assert.equal(file(image).toString('ascii', 1, 4), 'PNG');
   assert.match(file(leaflet + 'LICENSE').toString(), /Volodymyr Agafonkin/);
 });
-const shell = ['/', '/helm.css', '/helm.js', '/lake.js', '/lake.css', '/manifest.json', '/icon.svg',
+const shell = ['/', '/deck.css', '/deck.js', '/helm.css', '/helm.js', '/lake.js', '/lake.css', '/manifest.json', '/icon.svg',
   '/icon-192.png', '/icon-512.png', '/data/winni-buoys.json', '/data/winni-routes.json',
   leaflet + 'leaflet.css', leaflet + 'leaflet.js', ...images];
 
