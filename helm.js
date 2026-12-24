@@ -150,6 +150,11 @@
           list,
         )
         const info = p.operator
+        const closure = info?.closure?.[type]
+        if (closure) {
+          row.classList.add('hasClosure')
+          append('strong', closure, row).className = 'dockClosure'
+        }
         const details = append('div', serviceSummary(p), list)
         details.className = 'dockDetails'
         const contact = append('div', 'Phone: ', details)
