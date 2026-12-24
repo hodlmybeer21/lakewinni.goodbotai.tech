@@ -161,6 +161,20 @@
   gap: 6px;
   text-align: left;
 }
+#dockList button.hasClosure {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 6px;
+}
+#dockList .hasClosure span {
+  grid-area: 1 / 2 / 3 / 3;
+}
+#dockList .dockClosure {
+  grid-area: 2 / 1;
+  display: block;
+  color: #942f13;
+  font-size: 14px;
+}
 #dockList .dockDetails {
   padding: 0 10px 12px;
   color: #334e60;
